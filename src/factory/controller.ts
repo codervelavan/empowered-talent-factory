@@ -703,7 +703,7 @@ export function initController(replayStory: () => void): ControllerApi {
   /** The lobby: the guide's three-journey question on the plaza. */
   function enterLobby(){if(mode==='tour'&&tour.route==='story'&&!story.audience){tour.jump(0);return}tour.setStops('story',story.reset());resetToIntro('story',0)}
   /** Open a destination (from the address bar, the menu or Back). */
-  function go(d:Dest){closeMenu();passport.close();closeDrawer();closeFlat();
+  function go(d:Dest){if(opening.active)opening.finish('path',false);closeMenu();passport.close();closeDrawer();closeFlat();
     switch(d.k){
       case 'home':if(!opened())playOpening();else enterLobby();break;
       case 'journey':enterLobby();if(d.j==='career')story.chooseAt('student',1);else if(d.j==='ai')story.chooseAt('professional',1);else story.askWorkforce();break;
@@ -752,6 +752,7 @@ export function initController(replayStory: () => void): ControllerApi {
   const HASH:Record<string,string>={career:'career',workforce:'workforce',globe:'ai-for-everyone',evidence:'evidence',skip:'skip-3d'},ANCH:Record<string,string>={career:'fCareer',workforce:'fWork',globe:'fGlobe',evidence:'fEvidence',skip:'fTop'};
   let flatTour:{route:TourRoute;index:number}|null=null;
   function openFlat(auto:boolean,anchor:string){
+    if(opening.active){opening.finish('path',false);enterLobby()}
     if(!flatOpen)flatTour=mode==='tour'?{route:tour.route,index:tour.index}:null;
     flat.hidden=false;flatOpen=true;flat.tabIndex=-1;flat.setAttribute('aria-label','EmpowerED standard page');if(auto)flatAuto=true;
     $('fNote').hidden=!flatAuto;$('fBack').hidden=flatAuto;closeMenu();story.hide();document.documentElement.style.overflow='hidden';
@@ -774,7 +775,7 @@ export function initController(replayStory: () => void): ControllerApi {
     ['menu','hdrBack','menuBtn'].forEach(id=>translateDom($(id)))}
   $('langBtn').onclick=()=>i18n.set(i18n.lang==='ta'?'en':'ta');paintLang();i18n.on(paintLang);
   function nav(k:string){if(k==='lang'){i18n.set(i18n.lang==='ta'?'en':'ta');return}if(k==='light'){quality.set(!quality.light);return}if(k==='motion'){motion.set(!motion.reduced);return}
-    if(k==='free'){closeMenu();if(!window.FACTORY)return;story.hide();resetToIntro('career',0);return}closeMenu();if(k==='opening'){setPath('',true);playOpening();return}
+    if(k==='free'){opening.finish('path',false);closeMenu();if(!window.FACTORY)return;story.hide();resetToIntro('career',0);return}closeMenu();if(k==='opening'){setPath('',true);playOpening();return}
     if(k==='skip'||flatAuto||!window.FACTORY){history.replaceState(history.state,'',location.pathname+location.search+'#skip-3d');const inStory=mode==='tour'&&tour.route==='story'&&!!story.audience;$('fBack').textContent=inStory?'← Back to your guided tour':'← Back to the 3D company';openFlat(false,inStory&&k==='skip'?STORYANCH[story.audience!]:ANCH[k]);return}
     // From a tour or guided stop, the globe remembers where the visitor was, so both Back buttons return there.
     if(k==='globe'&&window.FACTORY&&mode==='tour'){toGlobe();return}
