@@ -8,6 +8,7 @@ export type Journey = 'career' | 'workforce' | 'ai';
 /** Where a route takes the visitor. */
 export type Dest =
   | { k: 'home' }
+  | { k: 'atlas' }
   /** The lobby, with a journey already chosen (Career starts its guided route; Workforce asks who it's for). */
   | { k: 'journey'; j: Journey }
   /** A room on the guided student route (career journey). */
@@ -75,6 +76,11 @@ export const ROUTES: RouteDef[] = [
     description: 'Five ways to work with EmpowerED: verified talent, product engineering PODs, workforce capability, campus talent factories and ecosystems at scale.',
     heading: 'Build My Workforce',
     body: ['Choose who you are building for: your company’s teams, a university, a product or startup, or a region.', 'Five bays: Verified Talent, Product Engineering PODs, Workforce Capability, Campus Talent Factory and Ecosystem at Scale.'] },
+  { path: 'taas/', dest: { k: 'atlas' }, title: `The Talent Atlas · ${SITE}`,
+    description: 'Explore Talent as a Service in 3D: define a workforce need, inspect work evidence, and choose how a specialist or delivery team joins.',
+    heading: 'The Talent Atlas: from demand to deployment',
+    body: ['Start with an illustrative cloud migration or AI operations brief, then compare work evidence against the actual demand.',
+      'Talent as a Service helps businesses identify and deploy verified talent. Product Engineering PODs deliver against agreed scope and review points. All scenarios shown here are illustrative.'] },
   { path: 'workforce/verified-talent/', dest: { k: 'bay', stop: 'talent' }, title: `Verified Talent · ${SITE}`,
     description: 'Verified capability, on demand. Talent is built before demand and verified before deployment.',
     heading: 'Verified Talent (Talent as a Service)',

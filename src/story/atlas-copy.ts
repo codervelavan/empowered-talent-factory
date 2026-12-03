@@ -1,0 +1,28 @@
+export const atlas = {
+ en:{
+  names:['Signal','Evidence','Team','Deployment'],
+  kicker:['Talent as a Service','The evidence archive','The team junction','The deployment bridge'],
+  heads:['Good teams aren’t found. They’re built.','Don’t hire the résumé. Inspect the work.','Choose what you need to own.','A team lands with a purpose.'],
+  body:['Pick a business challenge. Watch how EmpowerED turns it into a brief, finds people with relevant work to show, and shapes how they join the business.','The AI Talent Factory builds experience through product work. Look for evidence that matches this brief, and check what still needs to be validated.','Talent as a Service brings verified people into your team. A Product Engineering POD takes on a scoped piece of work. They solve different problems.','This example shows what to agree before anyone starts. It does not book talent or promise availability.'],
+  cases:['Move critical services to the cloud','Put AI into an operations workflow'],
+  facts:[
+    {goal:'Move a service without losing rollback control',role:'Cloud Platform Engineer',proof:['Migration rehearsal','Cloud fundamentals lab'],details:['Reviewed a staged cutover with health checks and a rollback rehearsal. Ask how they handled the rollback decision.','Demonstrates cloud fundamentals. It does not yet demonstrate ownership of a service cutover.'],brief:'Confirm dependencies, acceptance checks and a rollback owner.'},
+    {goal:'Automate intake without bypassing human review',role:'AI Workflow Engineer',proof:['Exception-routing prototype','Prompt design exercise'],details:['Built a workflow that sends exceptions to a human and logs the decision. Review the test cases and failure handling.','Shows prompt iteration. It does not yet demonstrate exception handling or a human review process.'],brief:'Confirm the escalation rules, test data and who signs off on exceptions.'},
+  ],
+  plans:['Embed a specialist','Scope a managed POD'], planNotes:['Your team owns the backlog. EmpowerED helps identify and deploy a suitable specialist.','Agree the deliverable and review points with an EmpowerED-led, cross-functional product engineering team.'],
+  review:'Continue with this work sample', compare:'Compare the work samples', go:'Plan the handoff', home:'Explore EmpowerED', talk:'Explore workforce options', restart:'Run another scenario', back:'Back', skip:'Skip to site', text:'Text view', choose:'Choose a brief', inspect:'Inspect a sample', route:'Deployment brief', example:'Fictional scenarios and work samples', orbit:'Drag to orbit · + / − to zoom', ready:'Review before deployment', proof:'Evidence to check', mode:'Engagement model',
+ },
+ ta:{
+  names:['தேவை','ஆதாரம்','குழு','பணியமர்த்தல்'],
+  kicker:['Talent as a Service','பணிக்கான ஆதாரம்','குழுவின் அமைப்பு','பணியமர்த்தல்'],
+  heads:['சிறந்த குழுக்கள் உருவாக்கப்படுகின்றன.','சுயவிவரத்தை மட்டும் பார்க்காதீர்கள். பணியைப் பாருங்கள்.','எந்தப் பொறுப்பு உங்களிடம் இருக்க வேண்டும்?','தெளிவான நோக்கத்துடன் குழு பணியில் சேர்கிறது.'],
+  body:['ஒரு வணிகச் சவாலைத் தேர்ந்தெடுங்கள். EmpowerED அந்தத் தேவையை வரையறுத்து, பொருத்தமான பணியைச் செய்தவர்களைக் கண்டறிந்து, அவர்கள் எப்படிச் சேர வேண்டும் என்பதைத் தீர்மானிக்க உதவுகிறது.','AI Talent Factory நடைமுறைப் பணியின் மூலம் அனுபவத்தை வளர்க்கிறது. இந்தத் தேவைக்குப் பொருந்தும் பணியைப் பாருங்கள்; இன்னும் எதைச் சரிபார்க்க வேண்டும் என்பதைக் கவனியுங்கள்.','Talent as a Service சரிபார்க்கப்பட்ட நபர்களை உங்கள் குழுவுடன் இணைக்கிறது. Product Engineering POD வரையறுக்கப்பட்ட பணியை மேற்கொள்கிறது.','பணி தொடங்கும்முன் எதை ஒப்புக்கொள்ள வேண்டும் என்பதை இந்த உதாரணம் காட்டுகிறது. இது முன்பதிவோ பணியாளர் கிடைப்பதற்கான உறுதியோ அல்ல.'],
+  cases:['முக்கிய சேவைகளைக் கிளவுடுக்கு மாற்றுங்கள்','செயல்பாட்டுப் பணியில் AI-ஐப் பயன்படுத்துங்கள்'],
+  facts:[
+    {goal:'தேவைப்பட்டால் பழைய நிலைக்குத் திரும்பும் வசதியுடன் சேவையை மாற்றுதல்',role:'Cloud Platform Engineer',proof:['சேவை மாற்ற ஒத்திகை','கிளவுட் அடிப்படைப் பயிற்சி'],details:['சேவையின் நிலைச் சோதனைகளையும் பழைய நிலைக்குத் திரும்பும் ஒத்திகையையும் மதிப்பாய்வு செய்தார். திரும்பும் முடிவை எப்படிக் கையாண்டார் என்று கேளுங்கள்.','கிளவுட் அடிப்படைத் திறனைக் காட்டுகிறது. சேவை மாற்றத்துக்குப் பொறுப்பேற்ற அனுபவத்தை இது காட்டவில்லை.'],brief:'சார்புகள், ஏற்புச் சோதனைகள், பழைய நிலைக்குத் திரும்பும் பொறுப்பாளர் ஆகியவற்றை உறுதி செய்யுங்கள்.'},
+    {goal:'மனித மதிப்பாய்வைத் தவிர்க்காமல் கோரிக்கையைத் தானியக்குதல்',role:'AI Workflow Engineer',proof:['விதிவிலக்கைக் கையாளும் முன்மாதிரி','AI கட்டளை வடிவமைப்புப் பயிற்சி'],details:['விதிவிலக்குகளை மனிதருக்கு அனுப்பி, முடிவைப் பதிவு செய்யும் பணிமுறையை உருவாக்கினார். சோதனைகளையும் தோல்வியைக் கையாளும் முறையையும் பாருங்கள்.','AI கட்டளைகளை மேம்படுத்தும் திறனைக் காட்டுகிறது. விதிவிலக்குகள் அல்லது மனித மதிப்பாய்வு நிரூபிக்கப்படவில்லை.'],brief:'விதிவிலக்கு விதிகள், சோதனைத் தரவு, ஒப்புதல் அளிப்பவர் ஆகியவற்றை உறுதி செய்யுங்கள்.'},
+  ],
+  plans:['ஒரு நிபுணரை இணை','நிர்வகிக்கப்படும் POD-ஐ அமை'],planNotes:['பணிப் பட்டியலுக்கு உங்கள் குழு பொறுப்பு. பொருத்தமான நிபுணரை அடையாளம் கண்டு பணியில் இணைக்க EmpowerED உதவுகிறது.','EmpowerED வழிநடத்தும் பல்துறைக் குழுவுடன் வழங்க வேண்டிய பணி மற்றும் மதிப்பாய்வு நிலைகளை ஒப்புக்கொள்ளுங்கள்.'],
+  review:'இந்தப் பணி மாதிரியுடன் தொடரவும்',compare:'பணி மாதிரிகளை ஒப்பிடுங்கள்',go:'பணி தொடக்கத்தைத் திட்டமிடுங்கள்',home:'EmpowerED-ஐ ஆராயுங்கள்',talk:'பணியாளர் வாய்ப்புகளை ஆராயுங்கள்',restart:'வேறொரு தேவையைத் தேர்ந்தெடுங்கள்',back:'பின்னால்',skip:'தளத்துக்குச் செல்ல',text:'உரை வடிவம்',choose:'ஒரு தேவையைத் தேர்ந்தெடுங்கள்',inspect:'பணி மாதிரியைப் பாருங்கள்',route:'பணியமர்த்தல் திட்டம்',example:'கற்பனையான தேவைகள் மற்றும் பணி மாதிரிகள்',orbit:'சுற்றிப் பார்க்க இழுக்கவும் · + / −',ready:'பணியமர்த்தும்முன் சரிபார்க்கவும்',proof:'சரிபார்க்க வேண்டிய ஆதாரம்',mode:'பணி அமைப்பு',
+ }
+} as const;

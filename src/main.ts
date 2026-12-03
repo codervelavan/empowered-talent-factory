@@ -1,7 +1,7 @@
 import './styles/base.css';
 import './styles/company.css';
 import './styles/novel.css';
-import './styles/intake.css';
+import './styles/atlas.css';
 
 import { drawSketches } from './factory/sketches';
 import { initController } from './factory/controller';
