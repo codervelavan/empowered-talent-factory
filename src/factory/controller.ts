@@ -7,7 +7,8 @@ import { Story, lobbyPose, setRoomFocus, type PathId, type RoomDef, type RoomId 
 import { PodMission, podLabels } from '../pod/mission';
 import { i18n, translateDom } from '../app/i18n';
 import { POD_PLACE, DEVELOP_AREAS } from '../pod/missions';
-import { Opening, QuoteDemo } from '../story/opening';
+import { QuoteDemo } from '../story/opening';
+import { NovelOpening, mountNovelTranscript } from '../story/novel';
 import { currentPath, currentRoute, legacyHashPath, onPathChange, setPath } from '../app/router';
 import { routeFor, type Dest } from '../app/routes';
 import { Passport } from '../app/passport';
@@ -340,7 +341,7 @@ export function initController(replayStory: () => void): ControllerApi {
     const sRaw=(v-B1)/SEG;let s=-9,last=0,liftO=0,xfO=0;
     if(F){
       if(intro){if(!window.__storyShowing&&!entered)beginEntry()}
-      else if(mode==='opening'){const tNow=performance.now(),dt=openLast?Math.min(.1,Math.max(0,(tNow-openLast)/1000)):0;openLast=tNow;const o=opening.frame(tNow,W<=760);F.poseAt(o.pos,o.look);story.openingPose(o,o.pos,dt);F.render('route',0);opening.anchor(F.project(-6.9,1.08,12.3));if(o.done)opening.finish('enter')}
+      else if(mode==='opening'){const tNow=performance.now(),dt=openLast?Math.min(.1,Math.max(0,(tNow-openLast)/1000)):0;openLast=tNow;const o=opening.frame(tNow,W,H);if(o.overlay){F.poseAt(o.pos,o.look);story.openingPose(o,o.pos,dt);F.render('route',0)}F.renderOpening(o.stage.scene,o.stage.camera,o.overlay);if(o.done)opening.finish('enter')}
       else if(mode==='gIn'||mode==='gOut'){const gi=mode==='gIn',raw=Math.min(1,(now-gT0)/(gi?(reduce?1400:GIN):2600)),t=reduce&&!gi?1:raw;if(gi&&reduce){liftO=1-Math.abs(raw*2-1);xfO=liftO;F.globeStep(raw<.5?0:1)}else{if(gi)liftO=sm(.04,.16,raw)*(1-sm(.8,.94,raw));F.globeStep(t)}F.render('globe',0);
         if(t>=1){if(mode==='gIn'){F.globeArrive();mode='globe';document.body.style.cursor='grab';if(pendSide>=0){const k=pendSide,v=pendView;pendSide=-1;pendView='path';openSide(k,v);if(v==='path'){lvl=2;paintLv()}}}else{F.globeReset();document.body.style.cursor='';const n=gNext,ret=gReturn;gNext=null;gReturn=null;paintGlobeBack();
           if(n){const p=n==='career'?'career/':'workforce/';setPath(p,true);go(routeFor(p)!.dest)}
@@ -687,11 +688,11 @@ export function initController(replayStory: () => void): ControllerApi {
   const passport=new Passport(p=>{const r=routeFor(p);if(r)go(r.dest)},currentPath,()=>closeMenu());
   function syncPath(path:string){if(!entered||flatOpen)return;passport.visit(path);if(popping){popping=false;setPath(path,false);return}setPath(path,path!==currentPath())}
   // ---- The 3D opening, the lobby and routing ----
-  const opening=new Opening(lobbyPose,state=>window.FACTORY?.opNote(state));
+  const opening=new NovelOpening(lobbyPose);
   let openLast=0;
-  const openedKey='ee-opened';
+  const openedKey='ee-novel-opened';
   const opened=()=>{try{return sessionStorage.getItem(openedKey)==='1'}catch{return true}};
-  function playOpening(){closeMenu();closeDrawer();closeFlat();if(mode==='globe'||mode==='gIn'||mode==='gOut'){window.FACTORY?.globeReset();document.body.style.cursor=''}tour.stop();story.hide();tour.setStops('story',story.reset());openLast=0;mode='opening';
+  function playOpening(){if(!window.FACTORY||flatAuto){openFlat(true,'fStory');return}closeMenu();closeDrawer();closeFlat();if(mode==='globe'||mode==='gIn'||mode==='gOut'){window.FACTORY?.globeReset();document.body.style.cursor=''}tour.stop();story.hide();tour.setStops('story',story.reset());openLast=0;mode='opening';
     opening.start(end=>{try{sessionStorage.setItem(openedKey,'1')}catch{/* storage blocked */}
       // Construction completes as soon as a destination is chosen; the project returns to the visitor's own choice.
       window.FACTORY?.build(1);mission.sync();
@@ -788,13 +789,13 @@ export function initController(replayStory: () => void): ControllerApi {
     const reg=$('regForm').outerHTML.replace(' id="regForm"',' data-f="reg"');
     
     flat.innerHTML='<div class="fw"><div class="fbar"><p class="fnote" id="fNote" hidden>The 3D view is not available on this device, so EmpowerED is shown as a page.</p><button class="backBtn" id="fBack" type="button">← Back to the 3D company</button></div>'
-     +'<section id="fTop"><h1>EmpowerED Careers</h1><p class="fsub">Home of the AI Talent Factory. Develop capability. Engineer for real. Verify readiness. Deploy with confidence.</p><p>Product Engineering · ETAF™ · Enterprise Deployment</p><p class="fbig">Learning ≠ Getting Hired</p><p class="fbig">What can you actually do?</p><p>Enterprise-ready capability, built through real engineering.</p><h3>What are you here to build?</h3><nav class="fjump" aria-label="Sections"><a href="#fStory">Try the workbench →</a><a href="#fCareer">Build My Career →</a><a href="#fWork">Build My Workforce →</a><a href="#fGlobe">AI for Everyone →</a><a href="#fEvidence">Evidence &amp; Impact →</a></nav></section>'
-     +'<section id="fStory"><h2>One brief, two outcomes</h2><div id="flatQuote"></div><p>The Career route then has six stops: Intake, Develop, Specialise, Engineer, Verify and Deploy.</p></section>'
+     +'<section id="fTop"><h1>EmpowerED Careers</h1><p class="fsub">Home of the AI Talent Factory. Develop capability. Engineer for real. Verify readiness. Deploy with confidence.</p><p>Product Engineering · ETAF™ · Enterprise Deployment</p><p class="fbig">Learning ≠ Getting Hired</p><p class="fbig">What can you actually do?</p><p>Enterprise-ready capability, built through real engineering.</p><h3>What are you here to build?</h3><nav class="fjump" aria-label="Sections"><a href="#fStory">Read the illustrated story →</a><a href="#fCareer">Build My Career →</a><a href="#fWork">Build My Workforce →</a><a href="#fGlobe">AI for Everyone →</a><a href="#fEvidence">Evidence &amp; Impact →</a></nav></section>'
+     +'<section id="fStory"><h2>The Talent Factory: an illustrated industry story</h2><div id="flatNovel"></div><details><summary>Try the original workbench exercise</summary><div id="flatQuote"></div></details></section>'
      +'<section id="fCareer"><h2>Build My Career</h2><ol>'+car+'</ol><p>Before an assessment result exists, every career path starts with the Entry Assessment.</p><h3>Register for the Weekend Assessment Drive</h3>'+reg+'</section>'
      +'<section id="fWork"><h2>Build My Workforce</h2><ol>'+wf+'</ol></section>'
      +'<section id="fGlobe"><h2>AI for Everyone</h2><p>AI for every profession. Explore how AI is reshaping the work people already do.</p><ol class="finds">'+inds+'</ol></section>'
      +'<section id="fEvidence"><h2>Evidence &amp; Impact</h2><p>Approved evidence, case studies and outcomes are being prepared. Examples shown on this site are labelled as illustrative.</p></section></div>';
-    const quote=new QuoteDemo();$('flatQuote').append(quote.el);i18n.on(()=>quote.render());
+    mountNovelTranscript($('flatNovel'));const quote=new QuoteDemo();$('flatQuote').append(quote.el);i18n.on(()=>quote.render());
     flat.querySelectorAll<El>('.fjump a').forEach(a=>a.onclick=e=>{e.preventDefault();const el=$(a.getAttribute('href')!.slice(1));flat.scrollTo({top:el.offsetTop-84,behavior:reduce?'auto':'smooth'})});
     $('fBack').onclick=closeFlat;
     flat.querySelectorAll<El>('.enq').forEach(b=>b.onclick=()=>{const cb=flat.querySelector<HTMLInputElement>('form[data-f="partner"] input[data-k="'+b.dataset.offer!+'"]');if(cb)cb.checked=true;flat.scrollTo({top:$('fPartner').offsetTop-84,behavior:reduce?'auto':'smooth'})});

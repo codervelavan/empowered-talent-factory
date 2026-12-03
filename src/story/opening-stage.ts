@@ -1,118 +1,157 @@
 import * as THREE from 'three';
 import { quality } from '../app/quality';
+import { CHAPTERS } from './novel-copy';
+
 export type Size = 'desk' | 'phone' | 'land';
-const asset=(name:string)=>`${import.meta.env.BASE_URL}opening/${name}`;
-const smooth=THREE.MathUtils.smoothstep;
-const windowAt=(p:number,a:number,b:number)=>smooth(p,a,a+.012)*(1-smooth(p,b-.012,b));
-function disposeObject(root:THREE.Object3D){
- const mats=new Set<THREE.Material>(),textures=new Set<THREE.Texture>();
- root.traverse(o=>{const m=o as THREE.Mesh;m.geometry?.dispose();if(m.material)(Array.isArray(m.material)?m.material:[m.material]).forEach(v=>mats.add(v));});
- mats.forEach(m=>{Object.values(m).forEach(v=>{if(v instanceof THREE.Texture)textures.add(v);});m.dispose();});textures.forEach(t=>t.dispose());
-}
-/** Every composition and gesture is a pure function of native scroll progress. */
+const smooth = THREE.MathUtils.smoothstep;
+const asset = (file:string) => `${import.meta.env.BASE_URL}opening/${file}`;
+type Picture = {mesh:THREE.Mesh<THREE.PlaneGeometry,THREE.MeshBasicMaterial>; ratio:number; state:'idle'|'loading'|'ready'|'failed'};
+const positions = [.045,.155,.26,.365,.48,.70,.795,.945];
+const V = (x:number,y:number,z:number) => new THREE.Vector3(x,y,z);
+
 export class OpeningStage {
- readonly scene=new THREE.Scene();
- readonly camera=new THREE.PerspectiveCamera(46,1,.1,110);
- private dead=false;
- private sky=new THREE.Color(0x294a64);
- private backdrop:THREE.CanvasTexture;
- private art=new THREE.Group();
- private hands:THREE.Mesh[]=[];
- private heroes:THREE.Mesh[]=[];
- private request=this.document();
- private passage:THREE.Mesh;
- private wipe=new THREE.Mesh(new THREE.PlaneGeometry(20,20),new THREE.MeshBasicMaterial({color:0xfff3d6,transparent:true,opacity:0,depthTest:false,fog:false}));
- private ripple=new THREE.Mesh(new THREE.RingGeometry(.12,.14,48),new THREE.MeshBasicMaterial({color:0x90f5ff,transparent:true,opacity:0,depthTest:false}));
- private track=new THREE.CatmullRomCurve3([[0,0,0],[-.7,.22,-9],[.65,.05,-20],[-.6,.1,-31],[.6,.24,-42],[-.4,.12,-54],[.3,.02,-65],[0,0,-76],[0,0,-86]].map(v=>new THREE.Vector3(...v)));
- constructor(){
-  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512;
-  const ctx=canvas.getContext('2d')!;const grad=ctx.createRadialGradient(256,250,20,256,250,370);grad.addColorStop(0,'#698793');grad.addColorStop(.55,'#354f66');grad.addColorStop(1,'#162e46');ctx.fillStyle=grad;ctx.fillRect(0,0,512,512);this.backdrop=new THREE.CanvasTexture(canvas);this.backdrop.colorSpace=THREE.SRGBColorSpace;
-  this.scene.background=this.backdrop;this.scene.fog=new THREE.FogExp2(this.sky,.025);
-  this.scene.add(this.art,this.request,this.camera);this.camera.add(this.ripple,this.wipe);this.wipe.position.z=-1;this.wipe.renderOrder=15;
-  const names=['owner','competitor','adoption','graduate','engineer','team'];
-  const focus=[.045,.155,.26,.365,.48,.70];
-  names.forEach((name,i)=>{
-   const point=this.track.getPoint(focus[i]);
-   const mesh=this.panel(`hero-${name}.webp`,6.8);mesh.position.set(point.x+(i%2?.6:-.6),point.y-.1,point.z-8.5);mesh.rotation.y=i%2?-.08:.08;
-   mesh.userData.hero=i;this.heroes.push(mesh);
-  });
-  // Supporting scraps live in the periphery, with a clear central sightline.
-  for(let j=0;j<36;j++){
-   const side=j%2?1:-1,z=-2-j*2.35;
-   const mesh=this.panel(`comic-${6+j%6}.webp`,2.1+(j%3)*.7);
-   mesh.position.set(side*(4.9+(j%3)*.75),(j%4<2?1:-1)*(1.8+j%3*.5),z);
-   mesh.rotation.set((j%3-1)*.12,side*.32,side*(.12+j%3*.09));mesh.userData.peripheral=j%3===0;
+  readonly scene = new THREE.Scene();
+  readonly camera = new THREE.PerspectiveCamera(46,1,.1,115);
+  // The original centreline is kept. Chapter stops recomposed for the editorial panel.
+  private track = new THREE.CatmullRomCurve3([V(0,0,0),V(-.7,.22,-9),V(.65,.05,-20),V(-.6,.1,-31),V(.6,.24,-42),V(-.4,.12,-54),V(.3,.02,-65),V(0,0,-76),V(0,0,-86)]);
+  private anchors = positions.map(p => this.track.getPoint(p));
+  private pictures:Picture[] = [];
+  private loader = new THREE.TextureLoader();
+  private hand=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({transparent:true,depthTest:false,depthWrite:false,opacity:0}));
+  private handMaps=new Map<string,THREE.Texture>();
+  private loadingHands=new Set<string>();
+  private lastHand:string|null=null;
+  private handSince=0;
+  private dead = false;
+  private background = new THREE.Color('#101c18');
+  private shade = new THREE.Color();
+  private perspective = new THREE.Vector3();
+  private points = new THREE.Group();
+  private worldArt = new THREE.Group();
+  private veil=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({color:'#10231c',transparent:true,depthTest:false,depthWrite:false,opacity:0}));
+  private ink = new THREE.LineBasicMaterial({color:'#d5bd83',transparent:true,opacity:.30,depthWrite:false});
+  private trail = new THREE.LineBasicMaterial({color:'#c4a062',transparent:true,opacity:0,depthWrite:false});
+  private indicator = new THREE.Mesh(new THREE.PlaneGeometry(.38,.53),new THREE.MeshBasicMaterial({color:'#eadbbb',transparent:true,depthWrite:false,opacity:0}));
+  private pulse = new THREE.Mesh(new THREE.RingGeometry(.22,.24,44),new THREE.MeshBasicMaterial({color:'#d5bd83',transparent:true,opacity:0,depthWrite:false}));
+  private part = new THREE.Vector3();
+  private tints = ['#17221b','#18231e','#15231f','#20211b','#1c231e','#172820','#10281e','#10231c'].map(x=>new THREE.Color(x));
+  constructor(){
+    this.scene.add(this.worldArt,this.points,this.camera);
+    this.scene.background = this.background;
+    for(let i=0;i<8;i++){
+      const mat = new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:0});
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1,1),mat);
+      mesh.renderOrder=4+i; mesh.visible=false;
+      this.worldArt.add(mesh);
+      this.pictures.push({mesh,ratio:1.5,state:'idle'});
+      // Fine engraved witness lines remain in the scene at parallax depth.
+      const a=this.anchors[i], grid=new THREE.BufferGeometry().setFromPoints([
+        V(-6,2,0),V(-6,2.5,0),V(-6,2.5,0),V(-4.8,2.5,0),
+        V(6,-2,0),V(6,-2.5,0),V(6,-2.5,0),V(4.8,-2.5,0)
+      ]);
+      const mark=new THREE.LineSegments(grid,this.ink);
+      mark.position.copy(a).add(V(0,0,-9));this.points.add(mark);
+    }
+    const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(-2,-.8,-5),V(-1.05,-.8,-5),V(-.8,-1.05,-5),V(.35,-1.05,-5),V(.58,-.82,-5),V(1.8,-.82,-5)]),this.trail);
+    this.veil.position.z=-.11;this.veil.renderOrder=-20;this.veil.frustumCulled=false;
+    this.hand.renderOrder=23;this.hand.visible=false;
+    this.camera.add(line,this.indicator,this.pulse,this.veil,this.hand);
+    this.indicator.renderOrder=20;this.pulse.renderOrder=21;line.renderOrder=22;
+    this.ensure(0);
   }
-  ['grip','tap','release','wave'].forEach(name=>{
-   const material=new THREE.MeshBasicMaterial({transparent:true,depthTest:false,fog:false});
-   const mesh=new THREE.Mesh(new THREE.PlaneGeometry(1,1),material);mesh.renderOrder=30;mesh.visible=false;this.camera.add(mesh);this.hands.push(mesh);
-   new THREE.TextureLoader().load(asset(`ink-${name}.webp`),t=>{if(this.dead){t.dispose();return;}t.colorSpace=THREE.SRGBColorSpace;material.map=t;material.needsUpdate=true;mesh.geometry.dispose();mesh.geometry=new THREE.PlaneGeometry(1,t.image.height/t.image.width);},undefined,()=>{});
-  });
-  this.corridor();
-  this.passage=this.panel("hero-corridor.webp",1);this.art.remove(this.passage);this.camera.add(this.passage);
-  const pm=this.passage.material as THREE.MeshBasicMaterial;pm.depthTest=false;pm.fog=false;this.passage.renderOrder=20;this.loadPanel(this.passage);
- }
- private panel(file:string,width:number){
-  const material=new THREE.MeshBasicMaterial({side:THREE.DoubleSide,transparent:true,alphaTest:.08});
-  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(1,.7),material);mesh.scale.setScalar(width);this.art.add(mesh);
-  mesh.userData.file=file;return mesh;
- }
- private loadPanel(mesh:THREE.Mesh){
-  if(mesh.userData.loaded||!mesh.userData.file)return;mesh.userData.loaded=true;
-  const material=mesh.material as THREE.MeshBasicMaterial;
-  new THREE.TextureLoader().load(asset(mesh.userData.file),t=>{if(this.dead){t.dispose();return;}t.colorSpace=THREE.SRGBColorSpace;material.map=t;material.needsUpdate=true;mesh.geometry.dispose();mesh.geometry=new THREE.PlaneGeometry(1,t.image.height/t.image.width);},undefined,()=>{mesh.visible=false;mesh.userData.failed=true;});
- }
- private document(){
-  const g=new THREE.Group(),paper=new THREE.Mesh(new THREE.PlaneGeometry(.92,1.23),new THREE.MeshBasicMaterial({color:0xfff9e8,transparent:true}));g.add(paper);
-  const ink=new THREE.MeshBasicMaterial({color:0x193f3b,transparent:true});
-  for(let i=0;i<5;i++){const line=new THREE.Mesh(new THREE.PlaneGeometry(i===0?.82:.61,i===0?.12:.018),i===0?new THREE.MeshBasicMaterial({color:0x227f80,transparent:true}):ink);line.position.set(0,.48-i*.14,.01);g.add(line);}
-  const flange=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.RingGeometry(.10,.2,24)),new THREE.LineBasicMaterial({color:0x193f3b,transparent:true}));flange.position.set(0,-.34,.02);g.add(flange);
-  const corner=new THREE.Mesh(new THREE.PlaneGeometry(.1,.1),new THREE.MeshBasicMaterial({color:0xc9a33a,transparent:true}));corner.position.set(.34,.48,.02);g.add(corner);return g;
- }
- private corridor(){
-  // Ink-edged architectural frames provide a real perspective passage into the factory.
-  for(let i=0;i<5;i++){
-   const geo=new THREE.EdgesGeometry(new THREE.BoxGeometry(12,8,.14));
-   const frame=new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:i%2?0xd9c393:0x293b43,transparent:true,opacity:.7}));
-   frame.position.set(0,0,-78-i*3);frame.userData.corridor=true;this.art.add(frame);
+  private ensure(i:number) {
+    const pic=this.pictures[i];
+    if(!pic||pic.state!=='idle')return;
+    pic.state='loading';
+    this.loader.load(asset(CHAPTERS.en[i].art),t=>{
+      if(this.dead){t.dispose();return}
+      t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=quality.light?1:4;
+      pic.ratio=t.image.width/t.image.height;pic.mesh.material.map=t;
+      pic.mesh.material.needsUpdate=true;pic.state='ready';
+    },undefined,()=>{pic.state='failed'});
   }
- }
- frame(p:number,size:Size){
-  const phone=size==='phone';this.camera.aspect=innerWidth/Math.max(1,innerHeight);this.camera.fov=phone?62:46;this.camera.updateProjectionMatrix();
-  this.track.getPoint(p,this.camera.position);const ahead=this.track.getPoint(Math.min(1,p+.07));this.camera.lookAt(ahead.x*.8,ahead.y,ahead.z-5);this.camera.updateMatrixWorld(true);
-  const reveal=p>=.83;this.scene.background=reveal?null:this.backdrop;
-  (this.scene.fog as THREE.FogExp2).density=.025*(1-smooth(p,.77,.9));
-  this.passage.visible=!!(this.passage.material as THREE.MeshBasicMaterial).map&&p>.80&&p<.987;this.passage.position.set(0,0,-3);this.passage.scale.setScalar((phone?3.8:5.3)*(1+smooth(p,.90,.98)*.45));(this.passage.material as THREE.MeshBasicMaterial).opacity=windowAt(p,.80,.987);
-  (this.wipe.material as THREE.MeshBasicMaterial).opacity=smooth(p,.80,.835)*(1-smooth(p,.845,.88));
-  this.art.children.forEach(mesh=>{
-   if(this.camera.position.z-mesh.position.z<30)this.loadPanel(mesh as THREE.Mesh);
-   mesh.userData.homeX??=mesh.position.x;mesh.position.x=mesh.userData.homeX;
-   mesh.visible=!!((mesh as THREE.Mesh).material as THREE.MeshBasicMaterial)?.map&&!mesh.userData.failed&&p<.995&&(!(phone||quality.light)||!mesh.userData.peripheral);
-   if(mesh.userData.corridor){mesh.visible=p>.76&&p<.98;return;}
-   if(mesh.userData.hero!==undefined){
-    if(phone)mesh.position.x*=.3;mesh.scale.setScalar(phone?4.1:6.8);
-    const distance=this.camera.position.z-mesh.position.z;
-    const side=mesh.userData.hero%2?1:-1;
-    mesh.position.x+=side*Math.max(0,6-distance)*1.8;
-    (mesh as THREE.Mesh<THREE.PlaneGeometry,THREE.MeshBasicMaterial>).material.opacity=smooth(distance,.5,4);
-    if(distance<.5)mesh.visible=false;
-   }
-   else if(phone)mesh.position.x*=.62;
-   if(reveal)mesh.position.x*=1+smooth(p,.83,.98)*5;
-  });
-  const release=smooth(p,.665,.735),touch=windowAt(p,.345,.398);
-  const grip=this.camera.localToWorld(new THREE.Vector3(phone?.38:.91,-.26,-2.3));
-  const bench=this.heroes[5].position.clone().add(new THREE.Vector3(-.4,-1.4,.12));
-  this.request.position.copy(grip).lerp(this.camera.localToWorld(new THREE.Vector3(-.14,-.38,-2.3)),touch).lerp(bench,release);this.request.quaternion.copy(this.camera.quaternion).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-.9*release));this.request.scale.setScalar((.37+release*.24)*(1-touch*.6));this.request.visible=p<.8;
-  this.request.traverse(o=>{const m=(o as THREE.Mesh).material as THREE.Material|undefined;if(m){m.opacity=1-touch*.25;const c=(m as THREE.MeshBasicMaterial).color;if(c){m.userData.originalColor??=c.clone();c.copy(m.userData.originalColor).lerp(new THREE.Color(0x83f5ff),touch);}}});
-  const ranges=[[0,.085],[.34,.40],[.61,.755],[.88,.963]];
-  this.hands.forEach((mesh,i)=>{
-   const amount=windowAt(p,ranges[i][0]-.012,ranges[i][1]);const mat=mesh.material as THREE.MeshBasicMaterial;mesh.visible=amount>.001&&!!mat.map;mat.opacity=amount;
-   mesh.position.set(i===1?(phone?-.22:-.68):i===3?(phone?.32:.76):(phone?.22:.64),-.68,-2.3);mesh.scale.setScalar(phone?1.05:1.25);
-   mesh.rotation.z=i===3?Math.sin(smooth(p,.88,.96)*Math.PI*3)*.12:i===1?-.10:-.1;
-   if(i===2){mesh.position.x-=release*.15;mesh.position.y-=release*.4;}
-  });
-  const ripple=this.ripple.material as THREE.MeshBasicMaterial;ripple.opacity=touch*.85;this.ripple.position.set(-.14,-.38,-2.1);this.ripple.scale.setScalar(1+smooth(p,.355,.395)*2.5);
- }
- dispose(){this.dead=true;disposeObject(this.scene);this.backdrop.dispose();this.scene.clear();}
+  private poseHand(file:string|null,phone:boolean,w:number,h:number,now:number,reduced:boolean,opacity:number){
+    if(file!==this.lastHand){this.lastHand=file;this.handSince=now}
+    if(file&&!this.handMaps.has(file)&&!this.loadingHands.has(file)){
+      this.loadingHands.add(file);
+      this.loader.load(asset(file),t=>{
+        if(this.dead){t.dispose();return}
+        t.colorSpace=THREE.SRGBColorSpace;this.handMaps.set(file,t);
+      },undefined,()=>{});
+    }
+    const map=file?this.handMaps.get(file):undefined;
+    this.hand.visible=!!map&&opacity>.01;
+    if(!map)return;
+    if(this.hand.material.map!==map){this.hand.material.map=map;this.hand.material.needsUpdate=true}
+    const t=reduced?1:smooth(now-this.handSince,0,550), dis=(1-t)*.55;
+    const size=phone?Math.min(w*.12,h*.10):Math.min(w*.18,h*.21);
+    this.hand.scale.set(size,size*map.image.height/map.image.width,1);
+    this.hand.position.set(w*(phone?.32:.43)+dis,h*(phone?.05:-.21)-dis*.5,-3.7);
+    this.hand.rotation.z=reduced?-.14:-.23+t*.12+(file==='ink-wave.webp'?Math.sin(t*Math.PI*3)*.15:0);
+    this.hand.material.opacity=opacity*t;
+  }
+  ready(i:number){return this.pictures[i]?.state==='ready'}
+  frame(value:number,size:Size,viewport:{w:number;h:number},now:number,reduced:boolean,inspect:boolean,parallax:number){
+    const p=Math.max(0,Math.min(7.92,value)), i=Math.min(7,Math.floor(p+.5)), f=Math.min(7,Math.floor(p)), n=Math.min(7,f+1);
+    this.ensure(i);this.ensure(n);
+    if(!quality.light)this.ensure(Math.min(7,i+1));
+    const k=smooth(p-f,0,1), travel=positions[f]+(positions[n]-positions[f])*k;
+    const phone=size==='phone', land=size==='land', aspect=viewport.w/Math.max(1,viewport.h);
+    this.camera.aspect=aspect;this.camera.fov=phone?55:46;this.camera.updateProjectionMatrix();
+    this.track.getPoint(travel,this.camera.position);
+    const local=p-i;
+    this.camera.position.x+=reduced?0:parallax*.12;
+    this.camera.position.y+=reduced?0:Math.sin(Math.PI*local)*.10;
+    this.perspective.copy(this.camera.position);this.perspective.z-=12;
+    this.perspective.x+=reduced?0:parallax*.13;
+    this.camera.lookAt(this.perspective);
+    const reveal=smooth(p,7.12,7.84);
+    this.background.copy(this.tints[f]).lerp(this.tints[n],k);
+    this.scene.background=reveal>.001?null:this.background;
+    this.veil.visible=reveal>.001&&reveal<.999;this.veil.material.opacity=1-reveal;
+    const depth=7.4;
+    const h=2*Math.tan(THREE.MathUtils.degToRad(this.camera.fov/2))*depth,w=h*aspect;
+    this.pictures.forEach((pic,j)=>{
+      const isA=j===f, isB=j===n;
+      const blend=f===n?(isA?1:0):isA?1-k:isB?k:0;
+      pic.mesh.visible=pic.state==='ready'&&blend>.006&&reveal<.999;
+      if(!pic.mesh.visible)return;
+      const width=Math.min(w*(phone?.94:land?.57:.63),h*(phone?.52:land?.82:.83)*pic.ratio);
+      const a=this.anchors[j];
+      // Keep the printed artwork clear of the copy column at each chapter stop.
+      const portal=j===7?smooth(reveal,.04,.84):0;
+      this.part.set(w*(phone?0:.185)*(1-portal),h*(phone?.17:.015)*(1-portal),-depth);
+      pic.mesh.position.copy(a).add(this.part);
+      const nudge=inspect&&i===j&&!reduced?.045:0;
+      pic.mesh.scale.set(width*(1+nudge+portal*2.1),width/pic.ratio*(1+nudge+portal*2.1),1);
+      pic.mesh.rotation.z=reduced?0:(j%2?-.012:.012)*(1-blend*.8);
+      pic.mesh.material.opacity=blend*(j===7?(1-smooth(reveal,.30,.96)):1-reveal);
+    });
+    const active = i<7&&reveal<.01;
+    const wave = reduced?0:Math.sin(now*.003);
+    this.indicator.visible=active&&(i===0||i===1||i===5||i===6);
+    this.indicator.position.set(phone?.40:1.42,phone?.35:-.83,-4.55);
+    this.indicator.rotation.z=-.18+(reduced?0:local*.3+wave*.025);
+    this.indicator.material.color.copy(this.shade.set(i===6?'#f1deb1':'#dbc291'));
+    this.indicator.material.opacity=inspect?.68:.12;
+    this.trail.opacity=active&&i>=1&&i<=5?(inspect?.66:.18):0;
+    this.pulse.visible=active&&(i===0||i===2||i===4||i===6);
+    this.pulse.position.set(phone?.42:1.41,phone?.4:-.71,-4.25);
+    this.pulse.scale.setScalar(1+(reduced?0:wave*.12)+(inspect?.35:0));
+    this.pulse.material.opacity=inspect?.72:.30;
+    const hand=i===0&&inspect?'ink-grip.webp':i===2&&inspect?'ink-tap.webp':i===5?'ink-release.webp':i===7?'ink-wave.webp':null;
+    this.poseHand(hand,phone,w,h,now,reduced,.88*(1-reveal));
+    this.points.visible=!phone&&!quality.light&&reveal<.01;
+    return {reveal};
+  }
+  dispose(){
+    this.dead=true;
+    const materials=new Set<THREE.Material>(), textures=new Set<THREE.Texture>();
+    this.scene.traverse(o=>{
+      const a=o as THREE.Mesh;a.geometry?.dispose();
+      if(a.material)(Array.isArray(a.material)?a.material:[a.material]).forEach(m=>materials.add(m));
+    });
+    materials.forEach(m=>{const t=(m as THREE.MeshBasicMaterial).map;if(t)textures.add(t);m.dispose()});
+    this.handMaps.forEach(t=>textures.add(t));textures.forEach(t=>t.dispose());this.scene.clear();
+  }
 }

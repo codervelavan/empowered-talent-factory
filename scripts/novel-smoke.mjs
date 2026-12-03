@@ -1,0 +1,112 @@
+/* Run against a production preview. See docs/graphic-novel-review.md. */
+import assert from 'node:assert/strict';
+const { chromium }=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
+const base=process.env.NOVEL_URL||'http://127.0.0.1:4173/empowered-talent-factory/';
+const executablePath=process.env.CHROMIUM_BIN;
+const gl=['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'];
+const browser=await chromium.launch({executablePath,args:gl});
+const errors=[];
+const pause='The Opportunity|வாய்ப்பு';
+const title=(page)=>page.locator('#opening .nv-kicker');
+const story=(page)=>page.locator('#opening');
+async function go(options={},route=''){
+  const p=await browser.newPage(options);
+  p.on('pageerror',e=>errors.push(e.message));
+  await p.goto(base+route,{waitUntil:'domcontentloaded'});
+  return p;
+}
+async function chapter(p,i){await p.waitForFunction((i)=>document.querySelector('#opening')?.dataset.chapter===String(i),i)}
+async function frame(p,n){
+  if(!process.env.NOVEL_SHOTS)return;
+  await p.waitForFunction(()=>document.querySelector('#opening')?.dataset.camera==='ready');
+  await p.screenshot({path:process.env.NOVEL_SHOTS+'/'+n+'.jpg',type:'jpeg',quality:84});
+}
+try{
+ const p=await go({viewport:{width:1440,height:900}});
+ const o=story(p);
+ await o.waitFor({timeout:30000});
+ await p.waitForFunction(()=>document.querySelector('#opening')?.dataset.camera==='ready');
+ assert.match(await title(p).innerText(),new RegExp(pause,'i'));
+ const a=await o.getByRole('button',{name:'Skip opening',exact:true}).boundingBox();
+ const b=await p.locator('#langBtn').boundingBox();
+ assert.ok(a.x+a.width <= b.x || b.x+b.width <= a.x,'skip and Tamil controls must not overlap');
+ await frame(p,'desktop-01');
+ await o.getByRole('button',{name:'Next →'}).click();
+ await chapter(p,1);await frame(p,'desktop-02');
+ await o.getByRole('button',{name:/Previous/}).click();
+ await chapter(p,0);
+ await o.press('ArrowRight');await chapter(p,1);
+ await o.getByRole('button',{name:'Chapter 3: The Adoption Gap'}).click();await chapter(p,2);
+ await o.getByRole('button',{name:'Trace the adoption gap'}).click();
+ assert.equal(await o.locator('.nv-insert').isVisible(),true);
+ assert.match(await o.locator('.nv-detail').innerText(),/AI for Everyone/);
+ await frame(p,'desktop-03');
+ await o.press('Escape');assert.equal(await o.locator('.nv-detail').isVisible(),false);
+ await o.getByRole('button',{name:'Sound off'}).click();
+ await o.getByRole('button',{name:'Sound on'}).waitFor();
+ await o.getByRole('button',{name:'Sound on'}).click();
+ await o.getByRole('button',{name:'Sound off'}).waitFor();
+ await p.mouse.move(1000,650);await p.mouse.wheel(0,490);await chapter(p,3);await frame(p,'desktop-04');
+ const scrub=o.getByRole('slider',{name:'Scrub story'});await scrub.fill('4.00');await chapter(p,4);await frame(p,'desktop-05');await scrub.fill('5.00');await chapter(p,5);
+ await o.getByRole('button',{name:'See who does what'}).click();
+ await o.locator('.nv-insert').evaluate(img=>img.decode());await frame(p,'desktop-06');
+ await o.getByRole('button',{name:'Chapter 7: The Proof'}).click();await chapter(p,6);
+ await o.getByRole('button',{name:'Open the two proofs'}).click();
+ assert.match(await o.locator('.nv-detail').innerText(),/not a measured result or placement guarantee/);
+ await frame(p,'desktop-07');
+ await o.getByRole('button',{name:'Chapter 8: Your Next Chapter'}).click();await chapter(p,7);
+ await frame(p,'desktop-08');
+ await o.getByRole('button',{name:'Replay story'}).click();await chapter(p,0);
+ assert.equal(await o.locator('.nv-detail').isVisible(),false);
+ await o.getByRole('button',{name:'Chapter 8: Your Next Chapter'}).click();await chapter(p,7);
+ await o.getByRole('button',{name:/Enter EmpowerED/}).click();await o.waitFor({state:'hidden',timeout:12000});
+ const lobby=p.locator('#storyPanel');
+ await lobby.getByRole('button',{name:/build my career/i}).waitFor();
+ await lobby.getByRole('button',{name:/build my workforce/i}).waitFor();
+ await lobby.getByRole('button',{name:/AI for everyone/i}).waitFor();
+ await p.locator('#menuBtn').click();await p.getByRole('button',{name:/Replay opening/i}).click();await chapter(p,0);
+ await o.getByRole('button',{name:'Skip opening'}).click();await o.waitFor({state:'hidden'});
+ await lobby.getByRole('button',{name:/build my workforce/i}).click();
+ await p.waitForURL('**/workforce/');
+ await p.close();console.log('PASS all 8 chapters; next/prev, keyboard, wheel, scrub, scene inspection, audio toggle, finale, replay, skip, workforce');
+ const t=await go({reducedMotion:'reduce'});
+ const to=story(t);
+ await to.waitFor({timeout:30000});await t.locator('#langBtn').click();
+ assert.match(await title(t).innerText(),/வாய்ப்பு/);
+ await to.getByRole('button',{name:/அத்தியாயம் 8:/}).click();await chapter(t,7);
+ await to.getByRole('button',{name:/EmpowerED-க்குள் செல்ல/}).click();
+ await to.waitFor({state:'hidden',timeout:2500});await t.close();
+ console.log('PASS Tamil and immediate reduced-motion entry');
+ const m=await go({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ const mo=story(m);
+ await mo.waitFor({timeout:30000});
+ await m.waitForFunction(()=>document.querySelector('#opening')?.dataset.camera==='ready');
+ await frame(m,'mobile-01');
+ const touch=await m.context().newCDPSession(m);
+ await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:190,y:360}]});
+ for(const y of [334,295,252,225])await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:190,y}]});
+ await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ await chapter(m,1);
+ await mo.getByRole('button',{name:'Chapter 6: The Connection'}).tap();await chapter(m,5);
+ await frame(m,'mobile-06');
+ await mo.getByRole('button',{name:'Text view',exact:true}).tap();
+ await m.locator('#flatNovel').getByRole('heading',{name:/Your Next Chapter/}).waitFor();
+ assert.equal(await m.locator('#flatNovel .nv-transcript-chapter').count(),8);
+ await m.close();console.log('PASS mobile swipe/tap and eight illustrated chapters in text view');
+ for(const route of ['career/assurance/','workforce/campus/','ai-for-everyone/']){
+   const d=await go({reducedMotion:'reduce'},route);await d.locator('#top').waitFor();
+   assert.equal(await story(d).isVisible(),false);
+   assert.match(await d.title(),/EmpowerED/);await d.close();
+ }
+ console.log('PASS career, workforce and AI deep links bypass the intro');
+ const fallback=await chromium.launch({executablePath,args:['--no-sandbox','--disable-webgl']});
+ const f=await fallback.newPage();await f.goto(base,{waitUntil:'domcontentloaded'});
+ await f.getByRole('link',{name:/Read the illustrated story/}).click();
+ assert.equal(await f.locator('#flatNovel .nv-transcript-chapter').count(),8);
+ await f.getByText('Try the original workbench exercise',{exact:true}).click();
+ await f.getByRole('button',{name:'Open the customer brief',exact:true}).click();
+ await f.getByRole('button',{name:'120 kits',exact:true}).click();
+ assert.match(await f.locator('#flatQuote').innerText(),/ETAF™ contribution record/);
+ await fallback.close();console.log('PASS WebGL-disabled transcript and retained workbench activity');
+ assert.deepEqual(errors,[]);
+} finally {await browser.close()}

@@ -1,5 +1,6 @@
 import './styles/base.css';
 import './styles/company.css';
+import './styles/novel.css';
 
 import { drawSketches } from './factory/sketches';
 import { initController } from './factory/controller';
