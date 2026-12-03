@@ -8,7 +8,8 @@ import { PodMission, podLabels } from '../pod/mission';
 import { i18n, translateDom } from '../app/i18n';
 import { POD_PLACE, DEVELOP_AREAS } from '../pod/missions';
 import { QuoteDemo } from '../story/opening';
-import { NovelOpening, mountNovelTranscript } from '../story/novel';
+import { mountNovelTranscript } from '../story/novel';
+import { LiveOpening } from '../story/live-opening';
 import { currentPath, currentRoute, legacyHashPath, onPathChange, setPath } from '../app/router';
 import { routeFor, type Dest } from '../app/routes';
 import { Passport } from '../app/passport';
@@ -688,9 +689,9 @@ export function initController(replayStory: () => void): ControllerApi {
   const passport=new Passport(p=>{const r=routeFor(p);if(r)go(r.dest)},currentPath,()=>closeMenu());
   function syncPath(path:string){if(!entered||flatOpen)return;passport.visit(path);if(popping){popping=false;setPath(path,false);return}setPath(path,path!==currentPath())}
   // ---- The 3D opening, the lobby and routing ----
-  const opening=new NovelOpening(lobbyPose);
+  const opening=new LiveOpening(lobbyPose);
   let openLast=0;
-  const openedKey='ee-novel-opened';
+  const openedKey='ee-live-intake-opened';
   const opened=()=>{try{return sessionStorage.getItem(openedKey)==='1'}catch{return true}};
   function playOpening(){if(!window.FACTORY||flatAuto){openFlat(true,'fStory');return}closeMenu();closeDrawer();closeFlat();if(mode==='globe'||mode==='gIn'||mode==='gOut'){window.FACTORY?.globeReset();document.body.style.cursor=''}tour.stop();story.hide();tour.setStops('story',story.reset());openLast=0;mode='opening';
     opening.start(end=>{try{sessionStorage.setItem(openedKey,'1')}catch{/* storage blocked */}

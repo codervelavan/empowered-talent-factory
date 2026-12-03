@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+const { chromium }=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
+const browser=await chromium.launch({executablePath:process.env.CHROMIUM_BIN,headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const shot=(p,file)=>process.env.INTAKE_SHOTS?p.screenshot({path:process.env.INTAKE_SHOTS+'/'+file}):Promise.resolve();
+const url=process.env.INTAKE_URL||'http://127.0.0.1:4173/empowered-talent-factory/';
+async function screen(size,w,h){
+ const ctx=await browser.newContext({viewport:{width:w,height:h},hasTouch:size==='phone',isMobile:size==='phone'});
+ const p=await ctx.newPage(), errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')console.log(size,m.text().slice(0,160))});
+ await p.goto(url);const scene=p.locator('#opening.intake');await scene.waitFor({state:'visible',timeout:20000});
+ const begin=p.getByRole('button',{name:'Run the brief'});await begin.waitFor(); await shot(p,`intake-${size}-0.png`);
+ if(size==='phone')await begin.tap(); else await begin.click();
+ await scene.locator('[class=in-title]').getByText('Which drawing would you trust?').waitFor();
+ const a=p.getByRole('button',{name:/Superseded/}),b=p.getByRole('button',{name:/Current drawing/});
+ await a.waitFor();await shot(p,`intake-${size}-1.png`);
+ await a.click();assert.match(await p.locator('.in-status').innerText(),/out of date/);
+ await b.click();
+ const enter=p.getByRole('button',{name:'Enter the Talent Factory',exact:true});await enter.waitFor();await shot(p,`intake-${size}-2.png`);await enter.click();await scene.waitFor({state:'hidden'});
+ assert.equal(errors.length,0,errors.join('; '));
+ await ctx.close();
+}
+await screen('desk',1440,900);await screen('phone',390,844);
+const p=await browser.newPage({viewport:{width:1000,height:720},reducedMotion:'reduce'});
+await p.goto(url);const open=p.locator('#opening.intake');await open.waitFor({state:'visible'});
+await p.getByRole('button',{name:'Run the brief'}).focus();await p.keyboard.press('Enter');
+await p.getByRole('button',{name:/Current drawing/}).focus();await p.keyboard.press('Enter');
+await p.getByText('One brief. Two outcomes.').waitFor();
+await p.getByRole('button',{name:'Text view'}).click();await open.waitFor({state:'hidden'});
+assert.equal(await p.locator('.nv-transcript-chapter').count(),8);
+await p.close();
+const direct=await browser.newPage();await direct.goto(url+'career/launch/');await direct.waitForFunction(()=>!!window.FACTORY);assert.equal(await direct.locator('#opening.intake').isVisible(),false);await direct.close();
+const fallback=await chromium.launch({executablePath:process.env.CHROMIUM_BIN,headless:true,args:['--no-sandbox','--disable-webgl']});
+const text=await fallback.newPage();await text.goto(url);await text.locator('#flat').waitFor({state:'visible'});await fallback.close();
+await browser.close();console.log('PASS desktop, touch, both choices, outcomes, entry, keyboard, reduced motion and transcript');
