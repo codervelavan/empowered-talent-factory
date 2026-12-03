@@ -67,6 +67,16 @@ export class NovelOpening {
   private insert=el('img','nv-insert',this.art);
   private reticle=el('div','nv-reticle',this.art);
   private cue=el('span','nv-cue',this.art);
+  private plate=el('div','nv-plate',this.root);
+  private plateTarget=el('span','nv-drop-target',this.plate);
+  private drawing=button(this.plate,'nv-drawing',()=>this.openDrawing());
+  private drawingGlyph=el('span','nv-drawing-glyph',this.drawing);
+  private drawingTitle=el('strong','',this.drawing);
+  private drawingHint=el('span','nv-drawing-hint',this.drawing);
+  private seam=el('div','nv-page-seam',this.root);
+  private arrival=el('div','nv-arrival',this.root);
+  private arrivalLabel=el('p','',this.arrival);
+  private arrivalName=el('strong','',this.arrival);
   private content=el('article','nv-copy',this.root);
   private chapterLabel=el('p','nv-kicker',this.content);
   private head=el('h2','nv-headline',this.content);
@@ -103,6 +113,9 @@ export class NovelOpening {
   private inert=new Map<HTMLElement,boolean>();
   private pointerAt:number|null=null;
   private pointerTravel=0;
+  private drawingGrab:{x:number;y:number;id:number}|null=null;
+  private drawingDragged=false;
+  private lockNote=false;
   private entering=false;
   private parallax=0;
   private last=0;
@@ -115,6 +128,13 @@ export class NovelOpening {
     this.insert.alt='';this.insert.hidden=true;this.insert.decoding='async';
     this.poster.alt='';this.art.setAttribute('aria-hidden','true');
     this.scrub.type='range';this.scrub.min='0';this.scrub.max=String(MAX);this.scrub.step='.01';
+    this.plateTarget.setAttribute('aria-hidden','true');this.drawingGlyph.setAttribute('aria-hidden','true');
+    this.arrival.setAttribute('aria-hidden','true');this.seam.setAttribute('aria-hidden','true');
+    this.drawing.draggable=false;
+    this.drawing.addEventListener('pointerdown',this.grabDrawing);
+    this.drawing.addEventListener('pointermove',this.moveDrawing);
+    this.drawing.addEventListener('pointerup',this.releaseDrawing);
+    this.drawing.addEventListener('pointercancel',this.resetDrawing);
     this.announcer.setAttribute('role','status');this.announcer.setAttribute('aria-atomic','true');
     this.scrub.addEventListener('input',()=>this.setTarget(+this.scrub.value));
     i18n.on(()=>{if(this.active)this.paint(true)});
@@ -123,7 +143,7 @@ export class NovelOpening {
   start(callback:(result:End)=>void){
     this.finish('path',false);
     this.callback=callback;this.stage=new OpeningStage();this.events=new AbortController();
-    this.p=this.target=0;this.entering=false;this.last=0;this.index=-1;this.inspect=false;this.pointerAt=null;this.focusChapter=false;
+    this.p=this.target=0;this.entering=false;this.last=0;this.index=-1;this.inspect=false;this.lockNote=false;this.pointerAt=null;this.focusChapter=false;this.resetDrawing();
     this.prevFocus=document.activeElement instanceof HTMLElement?document.activeElement:null;
     this.root.hidden=false;this.root.dataset.camera='loading';this.root.dataset.reveal='false';
     document.documentElement.classList.add('opening');
@@ -157,6 +177,46 @@ export class NovelOpening {
     }else if(e.pointerType==='mouse')this.parallax=(e.clientX/Math.max(1,innerWidth)-.5)*2;
   };
   private onPointerEnd=()=>{const tapped=this.pointerAt!==null&&this.pointerTravel<6;this.pointerAt=null;this.parallax=0;if(tapped&&this.index>=0&&Math.abs(this.target-this.p)<.12)this.toggleInspect()};
+  private openDrawing(){
+    if(this.drawingDragged)return;
+    if(this.inspect){this.closeDrawing();return}
+    this.lockNote=true;
+    this.toggleInspect();
+  }
+  private closeDrawing(){
+    this.lockNote=false;
+    if(this.inspect)this.toggleInspect();
+  }
+  private grabDrawing=(e:PointerEvent)=>{
+    if(e.button!==0||this.index!==0||this.inspect)return;
+    this.drawingGrab={x:e.clientX,y:e.clientY,id:e.pointerId};
+    this.drawingDragged=false;this.drawing.setPointerCapture(e.pointerId);
+  };
+  private moveDrawing=(e:PointerEvent)=>{
+    if(this.drawingGrab?.id!==e.pointerId)return;
+    const dx=e.clientX-this.drawingGrab.x,dy=e.clientY-this.drawingGrab.y;
+    const x=Math.max(-140,Math.min(160,dx)), y=Math.max(-95,Math.min(125,dy));
+    this.drawingDragged=this.drawingDragged||Math.hypot(dx,dy)>10;
+    this.plate.dataset.dragging=String(this.drawingDragged);
+    this.drawing.style.setProperty('--nv-pull-x',x+'px');
+    this.drawing.style.setProperty('--nv-pull-y',y+'px');
+    this.plate.style.setProperty('--nv-pull',String(Math.min(1,Math.hypot(dx,dy)/72)));
+  };
+  private releaseDrawing=(e:PointerEvent)=>{
+    if(this.drawingGrab?.id!==e.pointerId)return;
+    const distance=Math.hypot(e.clientX-this.drawingGrab.x,e.clientY-this.drawingGrab.y);
+    this.resetDrawing();
+    if(distance>=48){
+      this.lockNote=true;this.toggleInspect();
+      // Ignore the synthetic click that follows a completed pointer drag.
+      this.drawingDragged=true;queueMicrotask(()=>{setTimeout(()=>{this.drawingDragged=false},0)});
+    }
+  };
+  private resetDrawing=()=>{
+    this.drawingGrab=null;this.drawingDragged=false;
+    this.plate.dataset.dragging='false';this.plate.style.setProperty('--nv-pull','0');
+    this.drawing.style.removeProperty('--nv-pull-x');this.drawing.style.removeProperty('--nv-pull-y');
+  };
   private onKey=(e:KeyboardEvent)=>{
     if(e.altKey||e.ctrlKey||e.metaKey||(e.target as Element).closest('input'))return;
     if(['ArrowRight','PageDown','ArrowDown'].includes(e.key)){e.preventDefault();this.advance();return}
@@ -172,7 +232,7 @@ export class NovelOpening {
     this.target=MAX;this.focusChapter=false;this.enter.focus({preventScroll:true});
   }
   private toggleInspect(){
-    this.inspect=!this.inspect;this.paintDetail();this.sound.play('paper');
+    this.inspect=!this.inspect;if(!this.inspect)this.lockNote=false;this.paintDetail();this.sound.play('paper');
     if(this.inspect)requestAnimationFrame(()=>{if(this.active&&this.inspect)this.detail.scrollIntoView({block:'nearest',inline:'nearest',behavior:'instant'})});
   }
   private paintDetail(){
@@ -192,6 +252,11 @@ export class NovelOpening {
     this.detail.hidden=!this.inspect;this.detail.textContent=b.detail;
     this.inspectBtn.textContent=this.inspect?NOVEL_UI[l].close:b.action;
     this.inspectBtn.setAttribute('aria-expanded',String(this.inspect));this.root.dataset.inspect=String(this.inspect);
+    this.drawing.setAttribute('aria-expanded',String(this.inspect));this.drawing.setAttribute('aria-controls',this.detail.id);
+    this.drawingTitle.textContent=this.index===0?(l==='ta'?'வாடிக்கையாளர் கோரிக்கை':'The enquiry'):b.action;
+    this.drawingHint.textContent=this.index===0?(this.inspect?(l==='ta'?'கோரிக்கை திறக்கப்பட்டது':'Brief opened'):(l==='ta'?'இழுக்கவும் அல்லது தொடவும்':'Drag or tap to open')):(l==='ta'?'படத்தில் ஆராய':'Inspect the scene');
+    this.plateTarget.textContent=l==='ta'?'பணிமேடை':'Workbench';
+    this.drawing.setAttribute('aria-label',this.index===0?(l==='ta'?'கோரிக்கையை இழுத்து அல்லது தொட்டுத் திற':'Open the enquiry: drag or tap'):(l==='ta'?'படத்தில் ஆராய: ':'Inspect artwork: ')+b.action);
     const insert=this.index===2?'novel-reference-tablet.jpg':this.index===5?'novel-reference-overhead.jpg':null;
     this.insert.hidden=!this.inspect||!insert;
     if(insert&&this.inspect)this.insert.src=import.meta.env.BASE_URL+'opening/'+insert;
@@ -205,9 +270,11 @@ export class NovelOpening {
     const i=Math.min(7,Math.floor(this.p+.5));
     if(i===this.index&&!force)return;
     const old=this.index,l=lang(),ui=NOVEL_UI[l],c=CHAPTERS[l][i];
-    if(i!==old){this.inspect=false;this.content.scrollTop=0}
+    if(i!==old){this.inspect=false;this.lockNote=false;this.resetDrawing();this.content.scrollTop=0}
     this.index=i;this.root.dataset.chapter=String(i);
-    this.edition.textContent=ui.edition;this.textBtn.textContent=ui.text;this.skipBtn.textContent=ui.skip;
+    this.edition.textContent=ui.edition;
+    this.arrivalLabel.textContent=l==='ta'?'பணிமேடைக்கு அப்பால்':'Beyond the workbench';
+    this.arrivalName.textContent=l==='ta'?'AI Talent Factory':'The AI Talent Factory';this.textBtn.textContent=ui.text;this.skipBtn.textContent=ui.skip;
     this.chapterLabel.textContent=String(i+1).padStart(2,'0')+' / '+c.title;
     this.head.textContent=c.head;
     this.voice.textContent=c.voice;this.dialogue.textContent='“'+c.dialogue+'”';
@@ -227,6 +294,7 @@ export class NovelOpening {
       if(j===i)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');
     });
     this.paintSound();this.paintDetail();
+    this.plate.hidden=i===7;
     if(i!==old&&old>=0)this.sound.play(i===7?'reveal':'step');
     if(this.focusChapter&&Math.round(this.target)===i){this.focusChapter=false;this.head.focus({preventScroll:true})}
   }
@@ -237,6 +305,10 @@ export class NovelOpening {
     if(Math.abs(this.p-this.target)<.005)this.p=this.target;
     this.paint();
     const progress=(this.p/MAX).toFixed(4);
+    const brush=motion.reduced?0:Math.max(0,1-Math.abs((this.p%1)-.5)*5.8);
+    this.root.style.setProperty('--nv-seam',brush.toFixed(3));
+    this.root.style.setProperty('--nv-seam-travel',String(Math.round((this.p%1)*105))+'%');
+    this.root.dataset.docket=String(this.lockNote&&this.inspect);
     this.root.style.setProperty('--nv-progress',progress);
     if(document.activeElement!==this.scrub)this.scrub.value=String(this.p);
     this.scrub.setAttribute('aria-valuetext',NOVEL_UI[lang()].chapter+' '+(this.index+1)+' / 8');
@@ -246,6 +318,7 @@ export class NovelOpening {
     this.root.dataset.camera=stage.ready(this.index)?'ready':'loading';
     this.root.dataset.reveal=f.reveal>.01?'true':'false';
     this.root.style.setProperty('--nv-reveal',String(f.reveal));
+    this.root.style.setProperty('--nv-arrival',String(Math.max(0,1-Math.abs(f.reveal-.68)*3.1)));
     const l=this.lobby(),e=ease(f.reveal),start:P3=[0.6,3.35,24.5],look:P3=[0,4.25,5];
     return {stage,overlay:f.reveal>.001,pos:reduced?l.cam[0]:mix(start,l.cam[0],e),look:reduced?l.cam[1]:mix(look,l.cam[1],e),guide:l.guide,walking:false,wave:0,guideVisible:false,youVisible:false,done:this.entering&&this.p>=MAX-.001};
   }

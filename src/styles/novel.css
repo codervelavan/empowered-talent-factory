@@ -158,3 +158,64 @@ html.opening #top :is(#hdrLogo,#hdrBack,#crumb,#jBtn){display:none!important}
 @media(min-width:901px){.nv-headline{max-width:min(33vw,495px)}}
 html.opening #top .hdrR{pointer-events:none}
 html.opening #top .hdrR button{pointer-events:auto}
+/* Art-led staging: a diegetic brief on the picture plane and an optical cut between plates. */
+.nv-plate{
+  position:absolute;z-index:3;right:var(--nv-gutter);bottom:25%;width:clamp(116px,17vw,245px);
+  pointer-events:none;--nv-pull:0
+}
+.nv-drawing{
+  --nv-pull-x:0px;--nv-pull-y:0px;
+  position:relative;display:grid;grid-template-columns:40px 1fr;gap:4px 9px;align-items:center;
+  width:100%;min-height:56px;padding:8px 10px;text-align:left;border:1px solid #b99c5e;border-radius:0;
+  color:#172e24;background:repeating-linear-gradient(0deg,#c9ae7044 0 1px,#0000 1px 5px),#f2dfb1;
+  box-shadow:3px 4px 0 #a38552,0 12px 25px #0a1711aa;
+  transform:translate(var(--nv-pull-x),var(--nv-pull-y)) rotate(-5deg);touch-action:none;pointer-events:auto;cursor:pointer;
+  transition:transform .28s cubic-bezier(.2,.8,.2,1),background .24s,box-shadow .24s;
+}
+.nv-drawing[aria-expanded=true]{background:#274939;color:#faedca;box-shadow:2px 3px 0 #bb9b61,0 12px 25px #0a1711aa;transform:rotate(0)}
+.nv-drawing:focus-visible{outline:3px solid #ffe8a1;outline-offset:5px}
+.nv-drawing:hover{border-color:#fff0b8;box-shadow:3px 4px 0 #a38552,0 12px 25px #0a1711aa,0 0 0 4px #e1bb6c42}
+.nv-drawing strong{grid-column:2;font:850 clamp(11px,1.07vw,16px)/1.1 Manrope,Inter,system-ui,sans-serif}
+.nv-drawing-hint{grid-column:2;font:750 9px/1.2 Inter,system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase}
+.nv-drawing-glyph{
+ grid-row:1/3;display:block;width:37px;height:37px;opacity:.88;
+ background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Cg fill='none' stroke='%23596b51' stroke-width='1.15'%3E%3Cpath d='M2 2h40v40H2zM6 6h32v32H6zM2 22h40M22 2v40' stroke-dasharray='2 2'/%3E%3Ccircle cx='22' cy='22' r='12'/%3E%3Ccircle cx='22' cy='22' r='5'/%3E%3Cpath d='M18 12h8M12 18v8M32 18v8M18 32h8'/%3E%3C/g%3E%3C/svg%3E")
+}
+.nv-drop-target{
+  position:absolute;inset:-5px;display:grid;place-items:center;padding:4px;
+  border:1px dashed #ffe5a0;background:#1d362a89;color:#f7e6ba;
+  font:800 10px/1.2 Inter,system-ui,sans-serif;text-transform:uppercase;letter-spacing:.22em;opacity:0
+}
+[data-chapter="0"] .nv-drawing{cursor:grab}
+[data-chapter="0"] .nv-plate[data-dragging=true] .nv-drawing{cursor:grabbing;transition:none;transform:translate(var(--nv-pull-x),var(--nv-pull-y)) rotate(calc(-5deg + var(--nv-pull) * 11deg))}
+[data-chapter="0"] .nv-plate[data-dragging=true] .nv-drop-target{opacity:var(--nv-pull)}
+.ee-novel[data-chapter="0"] .nv-plate{right:8%;bottom:29%}
+.ee-novel[data-chapter="2"] .nv-plate{right:7%;bottom:24%}
+.ee-novel[data-chapter="5"] .nv-plate{right:8%;bottom:20%}
+.ee-novel[data-chapter="6"] .nv-plate{right:9%;bottom:23%}
+.ee-novel[data-chapter="6"][data-inspect="true"] .nv-drawing{transform:rotate(-2deg);border:2px double #b99c5e}
+.nv-page-seam{
+  position:absolute;inset:0;z-index:1;pointer-events:none;opacity:calc(var(--nv-seam,0)*.52);
+  background:linear-gradient(104deg,#0000 48%,#5c402c26 49.4%,#efd6a19c 50%,#f9e8c140 50.3%,#0000 53%);
+  transform:translateX(calc(var(--nv-seam-travel,0%) - 50%))
+}
+.nv-arrival{
+  position:absolute;z-index:2;right:4vw;top:28%;width:auto;max-width:38vw;
+  padding:13px 16px;background:#13291ee8;color:#fff0c9;border-left:2px solid #dbb968;
+  opacity:var(--nv-arrival,0);pointer-events:none
+}
+.nv-arrival p{margin:0 0 5px;color:#eaced0;font:750 10px/1.2 Inter,system-ui,sans-serif;letter-spacing:.15em;text-transform:uppercase}
+.nv-arrival strong{font:850 clamp(18px,3.7vw,52px)/1.06 Manrope,Inter,system-ui,sans-serif;letter-spacing:-.05em}
+@media(max-width:760px) and (orientation:portrait){
+ .ee-novel .nv-plate:not([hidden]){right:21px;bottom:auto;top:37%;width:min(45vw,155px)}
+ .nv-drawing{grid-template-columns:26px 1fr;min-height:46px;padding:5px 6px;gap:3px 4px}
+ .nv-drawing-glyph{width:25px;height:25px}.nv-drawing strong{font-size:10px}.nv-drawing-hint{font-size:8px}
+ .nv-arrival{top:32%;right:12px;max-width:50vw}
+}
+@media(max-height:505px) and (orientation:landscape){.nv-plate{bottom:23%;width:140px}.nv-drawing{min-height:44px;padding:4px 6px}}
+@media(prefers-reduced-motion:reduce){.nv-page-seam{display:none}.nv-drawing{transition:none}}
+/* Give each print insert its own space; avoid two competing labels in the art. */
+.ee-novel:not([data-chapter="7"]) .nv-reticle{visibility:hidden}
+.nv-drawing{transition:transform .28s cubic-bezier(.2,.8,.2,1),box-shadow .24s}
+.ee-novel[data-inspect="true"] .nv-drawing-hint{color:#f3dfa7}
+@media(min-width:761px){.nv-insert{right:24vw;bottom:20%;width:min(27vw,390px)}}

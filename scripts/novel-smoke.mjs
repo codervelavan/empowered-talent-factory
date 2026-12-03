@@ -31,13 +31,21 @@ try{
  const b=await p.locator('#langBtn').boundingBox();
  assert.ok(a.x+a.width <= b.x || b.x+b.width <= a.x,'skip and Tamil controls must not overlap');
  await frame(p,'desktop-01');
+ const drawing=o.getByRole('button',{name:'Open the enquiry: drag or tap'});
+ const db=await drawing.boundingBox();
+ await p.mouse.move(db.x+db.width*.45,db.y+db.height*.55);await p.mouse.down();
+ await p.mouse.move(db.x+db.width*.45-72,db.y+db.height*.55+30,{steps:7});await p.mouse.up();
+ await o.locator('.nv-detail').getByText(/The brief asks/).waitFor();
+ assert.match(await drawing.innerText(),/Brief opened/i);
+ await o.getByRole('button',{name:'Close note'}).click();
+
  await o.getByRole('button',{name:'Next →'}).click();
  await chapter(p,1);await frame(p,'desktop-02');
  await o.getByRole('button',{name:/Previous/}).click();
  await chapter(p,0);
  await o.press('ArrowRight');await chapter(p,1);
  await o.getByRole('button',{name:'Chapter 3: The Adoption Gap'}).click();await chapter(p,2);
- await o.getByRole('button',{name:'Trace the adoption gap'}).click();
+ await o.getByRole('button',{name:'Trace the adoption gap',exact:true}).click();
  assert.equal(await o.locator('.nv-insert').isVisible(),true);
  assert.match(await o.locator('.nv-detail').innerText(),/AI for Everyone/);
  await frame(p,'desktop-03');
@@ -48,10 +56,10 @@ try{
  await o.getByRole('button',{name:'Sound off'}).waitFor();
  await p.mouse.move(1000,650);await p.mouse.wheel(0,490);await chapter(p,3);await frame(p,'desktop-04');
  const scrub=o.getByRole('slider',{name:'Scrub story'});await scrub.fill('4.00');await chapter(p,4);await frame(p,'desktop-05');await scrub.fill('5.00');await chapter(p,5);
- await o.getByRole('button',{name:'See who does what'}).click();
+ await o.getByRole('button',{name:'Inspect artwork: See who does what',exact:true}).click();
  await o.locator('.nv-insert').evaluate(img=>img.decode());await frame(p,'desktop-06');
  await o.getByRole('button',{name:'Chapter 7: The Proof'}).click();await chapter(p,6);
- await o.getByRole('button',{name:'Open the two proofs'}).click();
+ await o.getByRole('button',{name:'Open the two proofs',exact:true}).click();
  assert.match(await o.locator('.nv-detail').innerText(),/not a measured result or placement guarantee/);
  await frame(p,'desktop-07');
  await o.getByRole('button',{name:'Chapter 8: Your Next Chapter'}).click();await chapter(p,7);
@@ -80,6 +88,9 @@ try{
  const m=await go({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  const mo=story(m);
  await mo.waitFor({timeout:30000});
+ const hit=mo.getByRole('button',{name:'Open the enquiry: drag or tap'});await hit.tap();
+ await mo.locator('.nv-detail').getByText(/The brief asks/).waitFor();
+ await mo.getByRole('button',{name:'Close note'}).tap();
  await m.waitForFunction(()=>document.querySelector('#opening')?.dataset.camera==='ready');
  await frame(m,'mobile-01');
  const touch=await m.context().newCDPSession(m);
