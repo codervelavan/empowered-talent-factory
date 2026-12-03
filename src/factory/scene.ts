@@ -848,15 +848,15 @@ const OPG=new THREE.Group();S.add(OPG);let opState=0;
 const opA=area('opening',{fixed:1,parent:OPG});
 const OPX=-6.5,OPZ=12;
 const noteTex=ctex(768,512,(x,w,h)=>{x.fillStyle='#FBF8EE';x.fillRect(0,0,w,h);x.fillStyle='#E6DFC9';x.fillRect(w/2-3,0,6,h);
-  x.fillStyle='#1E4632';x.font='800 34px Manrope, sans-serif';x.fillText('Machine 3 notes',28,56);
-  x.font='500 26px Inter, sans-serif';const rows=[['Spindle hum louder','09:40 · J. schedule'],['Vibration after tool change','11:15 · J. schedule'],['Warm housing, long cut',opState>=1?'14:05 · job 2217':'source ?']];
-  rows.forEach(([a,b],i)=>{const y=120+i*92,miss=i===2&&opState<1;x.fillStyle='#1E4632';x.fillText(a,28,y);x.fillStyle=miss?'#B5481F':'#3E6B54';x.fillText(b,28,y+36);
-    x.strokeStyle='#D8D0B8';x.lineWidth=2;x.beginPath();x.moveTo(24,y+56);x.lineTo(w/2-20,y+56);x.stroke();
-    if(miss){x.strokeStyle='#C9A33A';x.lineWidth=5;x.setLineDash([12,8]);x.strokeRect(16,y-34,w/2-36,84);x.setLineDash([])}});
-  x.fillStyle='#1E4632';x.font='700 26px Inter, sans-serif';x.fillText(opState>=2?'Reviewed: context added':'Questions',w/2+30,56);
-  x.font='500 24px Inter, sans-serif';x.fillStyle='#3E6B54';
-  (opState>=2?['Heavy cut on job 2217','explains the warm housing.','Linked to the POD record.']:['Which job was running?','Who can confirm it?']).forEach((t,i)=>x.fillText(t,w/2+30,110+i*40));
+  x.fillStyle='#1E4632';x.font='800 35px Manrope, sans-serif';x.fillText(opState>=2?'Reviewed quote':'AI-assisted draft',28,56);
+  x.font='600 28px Inter, sans-serif';x.fillText('Installation kits',28,140);
+  x.font='800 45px Manrope, sans-serif';x.fillText(opState>=2?'120 kits':'80 kits',28,202);
+  x.fillStyle=opState>=2?'#1E4632':'#846111';x.font='700 26px Inter, sans-serif';x.fillText(opState>=2?'Source checked':'Source missing',28,252);
+  x.fillStyle='#1E4632';x.font='800 28px Inter, sans-serif';x.fillText(opState>=2?'Lead sign-off':'Check the brief',w/2+28,56);
+  x.font='500 24px Inter, sans-serif';
+  (opState>=2?['Two installations','60 kits each','Contribution logged']:['Which quantity?','Where is the source?']).forEach((t,i)=>x.fillText(t,w/2+28,120+i*42));
   if(opState>=2){x.strokeStyle='#2E8B57';x.lineWidth=6;x.beginPath();x.moveTo(w-90,h-90);x.lineTo(w-66,h-62);x.lineTo(w-30,h-112);x.stroke()}});
+
 {const prev=TG;TG=OPG;
  box(opA,OPX,0,OPZ,2.6,.72,1.05,{tone:'fine'});box(opA,OPX,.72,OPZ,2.7,.06,1.12,{solid:'wood'});
  figure(opA,'sit',OPX-.35,0,OPZ-.95,-Math.PI/2,1);cyl(opA,OPX-.35,.22,OPZ-.95,.24,.44,{tone:'fine'});
@@ -868,7 +868,7 @@ const noteTex=ctex(768,512,(x,w,h)=>{x.fillStyle='#FBF8EE';x.fillRect(0,0,w,h);x
  TG=prev}
 /** The physical gap tab and the source card the peer brings (opening beat 1). */
 const opTab=new THREE.Mesh(new THREE.BoxGeometry(.06,.012,.16),new THREE.MeshBasicMaterial({color:0xC9A33A}));opTab.position.set(OPX-.9,.79,OPZ+.3);OPG.add(opTab);
-const srcCard=new THREE.Mesh(new THREE.PlaneGeometry(.34,.24),new THREE.MeshBasicMaterial({map:ctex(256,180,(x,w,h)=>{x.fillStyle='#FFFDF5';x.fillRect(0,0,w,h);x.strokeStyle='#C9A33A';x.lineWidth=6;x.strokeRect(3,3,w-6,h-6);x.fillStyle='#1E4632';x.font='800 26px Manrope, sans-serif';x.fillText('JOB SCHEDULE',16,40);x.font='500 22px Inter, sans-serif';x.fillText('14:00  job 2217',16,90);x.fillText('heavy cut · 40 min',16,126)})}));
+const srcCard=new THREE.Mesh(new THREE.PlaneGeometry(.34,.24),new THREE.MeshBasicMaterial({map:ctex(256,180,(x,w,h)=>{x.fillStyle='#FFFDF5';x.fillRect(0,0,w,h);x.strokeStyle='#C9A33A';x.lineWidth=6;x.strokeRect(3,3,w-6,h-6);x.fillStyle='#1E4632';x.font='800 26px Manrope, sans-serif';x.fillText('CUSTOMER BRIEF',16,40);x.font='500 22px Inter, sans-serif';x.fillText('Site A · 60 kits',16,90);x.fillText('Site B · 60 kits',16,126)})}));
 srcCard.rotation.x=-Math.PI/2;srcCard.rotation.z=.25;srcCard.position.set(OPX+.55,.79,OPZ+.3);srcCard.visible=false;OPG.add(srcCard);
 const setOpState=(n:number)=>{opState=n;noteTex.redraw();srcCard.visible=n>=1;(opTab.material as THREE.MeshBasicMaterial).color.set(n>=2?0x2E8B57:0xC9A33A)};
 let clipKids=-1;
